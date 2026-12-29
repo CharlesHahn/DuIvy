@@ -5,7 +5,7 @@
 ## 仓库内容
 
 - `Articles/`：公众号推文/教程。按 `YYYYMMDD-主题` 建文件夹（日期为动笔日）。新推文采用 `todo.md` → `outline.md` → `article.md` 流程：`todo.md` 来自选题，`outline.md`、`article.md` 均为面向读者的成稿；原始资料放 `_raw/`（不加入 git，含 `_raw/manifest.md` 与 `_raw/figures/`）；最终实际使用的配图放 `figures/`；本地 `wechat.html` 不加入 git。旧文保留原格式（如单个 `README.md`）。授权 CC BY-NC-SA 4.0。
-- `sources/`：MD 分析小工具脚本（xvg/xpm 可视化、能量计算等），GPLv2。
+- `sources/`：早期 MD 分析小工具脚本存档（功能已被 DuIvyTools、DuIvyProcedures、DuIvyInteractions 等新工具覆盖，不再维护），GPLv2。
 
 ## Agent 工作定位
 
