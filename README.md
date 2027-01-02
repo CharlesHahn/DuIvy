@@ -9,7 +9,7 @@
 公众号推文与教程，按 `YYYYMMDD-主题` 分目录保存，日期为动笔日。内容涵盖 GROMACS 模拟前后处理与分析、轨迹分析与可视化、分子对接，以及相关工具的介绍与更新。
 
 - 早期文章：以目录内 `README.md` 为主文，图片、示例数据与脚本放在同一目录。
-- 新文章：按“大纲 → 底稿 → 微信版 HTML”的流程组织，常见文件为 `大纲.md`、`推文底稿.md`、`推文_微信版.html`。
+- 新文章：采用 `todo.md` → `article.md` 流程（文献/工具解读直接写正文，不设独立大纲；原创教程保留 `outline.md` 大纲审阅门）；正文实际采用的图放 `figures/`，排版用本地工作台 `tools/wechat_workbench/` 预览（不生成新的 `wechat.html`）。早期文章可能保留旧的 `大纲.md`、`推文底稿.md`、`推文_微信版.html` 等文件。
 
 详细的目录说明与授权协议见 [Articles/README.md](Articles/README.md)。本目录下的文章、教程及相关资料采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 许可协议。
 
