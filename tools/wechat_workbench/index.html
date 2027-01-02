@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>杜艾维 · 微信推文工作台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fff;
+      --surface: #f9f8f7;
+      --ink: #282733;
+      --muted: #625e6e;
+      --line: #e4e1e6;
+      --control: #d9d5df;
+      --hover: #eeecf0;
+      --accent: #5045a3;
+      --accent-light: #eeebfa;
+      --accent-hover: #e4dff8;
+      --warn: #784d18;
+      --warn-bg: #fff5e7;
+      --error: #932c3a;
+      --error-bg: #fbeef0;
+      font-family: system-ui, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-size: .8125rem;
+      line-height: 1.45;
+    }
+    h1, h2, p { margin: 0; }
+    .workbench {
+      display: grid;
+      grid-template-columns: clamp(11rem, 19vw, 16rem) minmax(0, 1.12fr) minmax(0, 1fr);
+      height: 100vh;
+      height: 100dvh;
+    }
+    .workbench.directory-collapsed { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--paper);
+    }
+    .directory { background: var(--surface); }
+    .panel:not([hidden]) + .panel { border-inline-start: 1px solid var(--line); }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .35rem .6rem;
+      min-height: 2.75rem;
+      padding: .43rem .7rem;
+      border-block-end: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .pane-title { font-size: .86rem; font-weight: 650; }
+    .editor .pane-title { flex: 1 1 5.5rem; min-width: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+    .editor .toolbar { margin-inline-start: auto; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .tool, input, select {
+      min-height: 1.78rem;
+      padding: .22rem .47rem;
+      border: 1px solid var(--control);
+      border-radius: .35rem;
+      background: var(--paper);
+    }
+    .tool { max-width: 100%; overflow-wrap: anywhere; }
+    .directory-toggle { display: grid; place-items: center; flex: none; width: 1.82rem; padding: 0; }
+    .directory-toggle[aria-expanded="true"] { color: var(--accent); }
+    button:enabled, .button-link, .year-group summary { cursor: pointer; }
+    .tool:enabled:hover, .button-link:hover { background: var(--hover); }
+    .tool:disabled { border-color: var(--line); background: transparent; color: var(--muted); opacity: .75; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .primary:enabled { color: var(--accent); border-color: #d7d0f3; background: var(--accent-light); font-weight: 650; }
+    .primary:enabled:hover { background: var(--accent-hover); }
+    .search-box { position: relative; margin: .5rem .55rem .35rem; color: var(--muted); }
+    .search-box::before, .search-box::after { content: ""; position: absolute; pointer-events: none; }
+    .search-box::before {
+      inset: calc(50% - .3rem) auto auto .55rem;
+      width: .57rem;
+      height: .57rem;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+    }
+    .search-box::after {
+      inset: calc(50% + .21rem) auto auto 1rem;
+      width: .28rem;
+      height: 1px;
+      background: currentColor;
+      transform: rotate(45deg);
+    }
+    #search { width: 100%; padding-inline-start: 1.62rem; color: var(--ink); }
+    .article-list { flex: 1; min-height: 0; overflow: auto; padding: .2rem .46rem .52rem; }
+    .year-group + .year-group { margin-block-start: .1rem; }
+    .year-group summary, .article-row {
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      min-height: 1.75rem;
+      padding: .16rem .42rem;
+      border-radius: .35rem;
+    }
+    .year-group summary { list-style: none; color: var(--muted); font-weight: 650; }
+    .year-group summary::-webkit-details-marker { display: none; }
+    .year-group summary::before {
+      content: "";
+      flex: none;
+      width: .36rem;
+      height: .36rem;
+      margin-inline: .06rem .08rem;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: rotate(-45deg);
+    }
+    .year-group[open] > summary::before { transform: translateY(-1px) rotate(45deg); }
+    .year-files {
+      list-style: none;
+      margin: 0 0 .2rem .64rem;
+      padding: 0 0 0 .32rem;
+      border-inline-start: 1px solid var(--line);
+    }
+    .article-row {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      text-align: start;
+    }
+    .article-row .folder-name {
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .year-group summary:hover, .article-row:enabled:hover { background: var(--hover); }
+    .article-row::before {
+      content: "";
+      flex: none;
+      width: .62rem;
+      height: .76rem;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      background: linear-gradient(currentColor, currentColor) center 65% / .25rem 1px no-repeat;
+      opacity: .68;
+    }
+    .article-row[aria-current="true"], .article-row[aria-current="true"]:hover { background: var(--accent-light); color: var(--accent); font-weight: 650; }
+    .article-row[data-loading="true"] { color: var(--accent); }
+    .article-row[data-loading="true"]::after {
+      content: "";
+      flex: none;
+      margin-inline-start: auto;
+      width: .65rem;
+      height: .65rem;
+      border: 1px solid currentColor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .article-row[data-loading="true"]::after { animation: turn .75s linear infinite; }
+    }
+    @keyframes turn { to { transform: rotate(1turn); } }
+    textarea {
+      flex: 1 1 0;
+      width: 100%;
+      min-height: 0;
+      padding: .85rem clamp(.7rem, 1.4vw, 1.35rem);
+      resize: none;
+      border: 0;
+      background: var(--paper);
+      font: .875rem/1.68 Consolas, "Microsoft YaHei UI", monospace;
+    }
+    textarea:focus-visible, .preview-frame:focus-visible { outline-offset: -2px; }
+    textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
+    .pane-foot {
+      min-width: 0;
+      border-block-start: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: .75rem;
+    }
+    .status-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .22rem .58rem;
+      min-height: 1.9rem;
+      padding: .25rem .7rem;
+    }
+    .directory .status-line { overflow-wrap: anywhere; }
+    .edit-state { display: inline-flex; align-items: center; gap: .35rem; }
+    .edit-state::before { content: ""; flex: none; width: .34rem; height: .34rem; border-radius: 50%; background: currentColor; }
+    .edit-state[data-kind="warn"] { color: var(--warn); font-weight: 650; }
+    .edit-state[data-kind="error"], #listStatus[data-kind="error"] { color: var(--error); font-weight: 650; }
+    .status-meta { display: flex; align-items: center; gap: .58rem; min-width: 0; margin-inline-start: auto; }
+    .notice {
+      max-height: min(9rem, 35vh);
+      overflow: auto;
+      overflow-wrap: anywhere;
+      font-size: .77rem;
+    }
+    .notice:not(:empty) { padding: .35rem .7rem; }
+    .notice[data-kind="error"] { background: var(--error-bg); color: var(--error); }
+    .notice[data-kind="warn"] { background: var(--warn-bg); color: var(--warn); }
+    .preview .pane-title { margin-inline-end: auto; }
+    .preview-tools { flex: 1 1 11rem; justify-content: flex-end; }
+    .preview-tools select { flex: 1 1 5.2rem; min-width: 0; max-width: 14rem; text-overflow: ellipsis; }
+    .button-link { color: var(--accent); text-decoration: none; }
+    .button-link span { margin-inline-start: .16rem; }
+    .preview-frame, .preview-placeholder {
+      flex: 1 1 0;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+    }
+    .preview-placeholder {
+      display: grid;
+      place-items: center;
+      padding: .7rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    #copyHint { color: var(--accent); }
+    #copyHint[data-kind="error"] { background: var(--warn-bg); color: var(--warn); }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    dialog {
+      width: min(49rem, calc(100% - 2rem));
+      max-height: calc(100% - 2rem);
+      padding: .8rem;
+      border: 1px solid var(--control);
+      border-radius: .65rem;
+      color: var(--ink);
+    }
+    dialog[open] { display: flex; flex-direction: column; gap: .6rem; }
+    dialog::backdrop { background: #24232e66; }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+    .outline-text {
+      margin: 0;
+      padding: .65rem;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: var(--surface);
+      font: .85rem/1.65 Consolas, "Microsoft YaHei UI", monospace;
+    }
+    @media (max-width: 900px), (max-height: 520px) {
+      .workbench { height: auto; min-height: 100vh; min-height: 100dvh; }
+      .article-list { max-height: min(64vh, 32rem); }
+      textarea, .preview-frame, .preview-placeholder { flex: 1 0 auto; min-height: clamp(16rem, 52vh, 29rem); }
+    }
+    @media (max-width: 900px) {
+      .workbench { grid-template-columns: 11rem minmax(0, 1fr); }
+      .workbench.directory-collapsed { grid-template-columns: minmax(0, 1fr); }
+      .workbench.directory-collapsed > .preview { border-inline-start: 0; }
+      .directory { grid-row: span 2; }
+      .preview { border-block-start: 1px solid var(--line); }
+    }
+    @media (max-width: 550px) {
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+      .directory { grid-row: auto; }
+      .panel:not([hidden]) + .panel { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+      .article-list { max-height: min(36vh, 13rem); }
+    }
+  </style>
+  <style id="scrollbarStyle">
+    @media not (forced-colors: active) {
+      :is(html, .article-list, textarea, .notice, .outline-text) {
+        scrollbar-gutter: stable;
+        scrollbar-color: transparent transparent;
+      }
+      :is(html, .article-list, textarea, .notice, .outline-text):is(:hover, :focus-visible, :focus-within) {
+        scrollbar-color: #827c8f transparent;
+      }
+      @supports not (scrollbar-color: transparent transparent) {
+        :is(html, .article-list, textarea, .notice, .outline-text)::-webkit-scrollbar {
+          width: 10px;
+          height: 10px;
+          background: transparent;
+        }
+        :is(html, .article-list, textarea, .notice, .outline-text)::-webkit-scrollbar-thumb {
+          border-radius: 6px;
+          background: transparent;
+        }
+        :is(html, .article-list, textarea, .notice, .outline-text):is(:hover, :focus-visible, :focus-within)::-webkit-scrollbar-thumb {
+          background: #827c8f;
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="workbench" class="workbench" aria-label="微信推文工作区">
+    <aside id="directoryPane" class="panel directory" aria-labelledby="directoryTitle">
+      <header class="pane-head">
+        <h2 id="directoryTitle" class="pane-title">文章</h2>
+      </header>
+      <div class="search-box">
+        <input id="search" type="search" aria-label="搜索文件夹名或日期" placeholder="搜索文件夹名或日期" autocomplete="off" disabled>
+      </div>
+      <div id="articleList" class="article-list" hidden></div>
+      <footer class="pane-foot status-line">
+        <p id="listStatus" role="status">正在读取文章列表…</p>
+        <button id="retryList" class="tool" type="button" hidden>重试</button>
+      </footer>
+    </aside>
+
+    <section class="panel editor" aria-labelledby="editorTitle">
+      <header class="pane-head">
+        <button id="toggleDirectory" class="tool directory-toggle" type="button" aria-controls="directoryPane" aria-expanded="true" aria-label="收起文章栏" title="收起文章栏">
+          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+            <rect x="2" y="3" width="12" height="10" rx="1.5"></rect>
+            <path d="M6 3v10"></path>
+          </svg>
+        </button>
+        <h1 id="editorTitle" class="pane-title truncate">正文</h1>
+        <div class="toolbar">
+          <button id="save" class="tool" type="button" disabled>保存</button>
+          <button id="outline" class="tool" type="button" hidden>大纲</button>
+          <button id="draftPreview" class="tool" type="button" title="预览当前编辑内容，不保存" disabled>预览排版</button>
+        </div>
+      </header>
+      <label class="visually-hidden" for="markdown">Markdown 正文</label>
+      <textarea id="markdown" aria-describedby="editState" placeholder="从左侧选择文章" spellcheck="false" readonly></textarea>
+      <footer class="pane-foot">
+        <p id="notice" class="notice" role="status"></p>
+        <div class="status-line">
+          <span id="editState" class="edit-state" role="status">未选中文章</span>
+          <button id="reload" class="tool" type="button" hidden>读取服务器版本</button>
+          <span class="status-meta">
+            <span id="editorMeta" class="truncate" hidden></span>
+            <span>Markdown</span>
+          </span>
+        </div>
+      </footer>
+    </section>
+
+    <section class="panel preview" aria-labelledby="previewTitle">
+      <header class="pane-head">
+        <h2 id="previewTitle" class="pane-title">HTML 预览</h2>
+        <button id="returnPreview" class="tool" type="button" hidden>返回已导出 HTML</button>
+        <div id="previewTools" class="toolbar preview-tools" hidden>
+          <select id="htmlPicker" aria-label="HTML 文件"></select>
+          <a id="openPreview" class="tool button-link" target="_blank" rel="noopener" referrerpolicy="no-referrer">新标签页打开正文<span aria-hidden="true">↗</span></a>
+        </div>
+        <button id="copyPreview" class="tool primary" type="button" title="复制预览中的正文、排版和图片，直接粘贴到公众号" disabled>复制正文</button>
+      </header>
+      <p id="previewStatus" class="notice" role="status" hidden></p>
+      <div id="previewPlaceholder" class="preview-placeholder">暂无预览</div>
+      <iframe id="previewFrame" class="preview-frame" title="已导出的公众号正文" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
+      <p id="copyHint" class="pane-foot status-line" role="status" hidden></p>
+    </section>
+  </main>
+
+  <dialog id="outlineDialog" aria-labelledby="outlineTitle">
+    <div class="dialog-head">
+      <h2 id="outlineTitle" class="pane-title">大纲（只读）</h2>
+      <button id="closeOutline" class="tool" type="button" autofocus>关闭</button>
+    </div>
+    <pre id="outlineText" class="outline-text" tabindex="0" aria-live="polite"></pre>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const ui = Object.fromEntries([
+      "workbench", "directoryPane", "toggleDirectory", "scrollbarStyle", "search", "listStatus", "retryList", "articleList",
+      "editorTitle", "editorMeta", "save", "outline", "draftPreview",
+      "notice", "reload", "editState", "markdown", "previewTools", "htmlPicker", "openPreview", "returnPreview",
+      "previewStatus", "previewPlaceholder", "previewFrame", "copyPreview", "copyHint", "outlineDialog", "closeOutline", "outlineText"
+    ].map(id => [id, document.getElementById(id)]));
+    const PREVIEW_HEAD = `<!doctype html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>${ui.scrollbarStyle.textContent}</style>`;
+
+    let articles = null;
+    let loadingList = false;
+    const rows = new Map();
+    const yearGroups = new Map();
+    let openYearsBeforeSearch = null;
+    let current = null;
+    let savedText = "";
+    let opening = null;
+    let writing = false;
+    let conflict = false;
+    let watchUnload = false;
+    let previewVersion = Date.now();
+    let outlineRequest = null;
+    let draftRequest = null;
+    let draftMarkdown = null;
+    let draftError = "";
+    let archive = null;
+    let copyRequest = null;
+
+    function pathPart(value) {
+      if (typeof value !== "string" || !value || value === "." || value === ".." || /[\/\\\u0000-\u001f\u007f]/.test(value)) return null;
+      try { return encodeURIComponent(value); } catch { return null; }
+    }
+
+    function htmlNames(files) {
+      return Array.isArray(files) ? [...new Set(files.filter(name => pathPart(name) && /\.html$/i.test(name)))] : [];
+    }
+
+    function articleRoute(id) {
+      const part = pathPart(id);
+      if (!part) throw new Error("文章标识无效。");
+      return `/api/articles/${part}`;
+    }
+
+    async function json(path, { body, signal } = {}) {
+      let response;
+      try {
+        response = await fetch(path, {
+          method: body === undefined ? "GET" : "POST",
+          body: body === undefined ? undefined : JSON.stringify(body),
+          headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+          cache: "no-store", mode: "same-origin", credentials: "same-origin", redirect: "error", signal
+        });
+      } catch (error) {
+        if (error.name === "AbortError") throw error;
+        throw new Error("未能连接工作台，请检查局域网连接和服务是否仍在运行。");
+      }
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = typeof data?.error === "string" && data.error.trim() ? data.error : `请求失败（HTTP ${response.status}）。`;
+        throw Object.assign(new Error(message), { status: response.status });
+      }
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("服务器响应不是有效的 JSON 数据。");
+      return data;
+    }
+
+    async function detailAt(path, id, options) {
+      const detail = await json(path, options);
+      if (detail.id !== id || typeof detail.title !== "string" ||
+          !(detail.markdown === null || typeof detail.markdown === "string") ||
+          !(detail.revision === null || typeof detail.revision === "string") ||
+          !Array.isArray(detail.html) || typeof detail.stale !== "boolean" || typeof detail.has_outline !== "boolean") {
+        throw new Error("服务器返回的文章详情不完整。");
+      }
+      detail.html = htmlNames(detail.html);
+      return detail;
+    }
+
+    function articleDate(id) {
+      const match = /^(\d{4})(\d{2})(\d{2})(?:[-_]|$)/.exec(id);
+      return match ? `${match[1]}-${match[2]}-${match[3]}` : "";
+    }
+
+    function searchText(value) {
+      return value.normalize("NFKC").toLowerCase().replace(/(\d{4})[-./年](\d{1,2})(?:[-./月](\d{1,2})日?)?/g,
+        (_, year, month, day) => `${year}-${month.padStart(2, "0")}${day ? `-${day.padStart(2, "0")}` : ""}`);
+    }
+
+    function syncRows() {
+      for (const [id, { button }] of rows) {
+        button.disabled = Boolean(writing);
+        if (current?.id === id) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+        button.dataset.loading = String(opening?.id === id);
+      }
+    }
+
+    function buildTree() {
+      rows.clear();
+      yearGroups.clear();
+      openYearsBeforeSearch = null;
+      for (const id of [...articles.keys()].sort().reverse()) {
+        const date = articleDate(id);
+        const year = date.slice(0, 4);
+        let group = yearGroups.get(year);
+        if (!group) {
+          const details = document.createElement("details");
+          const summary = document.createElement("summary");
+          const files = document.createElement("ul");
+          details.className = "year-group";
+          summary.textContent = year || "未标记年份";
+          files.className = "year-files";
+          details.append(summary, files);
+          group = { details, files };
+          yearGroups.set(year, group);
+        }
+
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        const folderName = document.createElement("span");
+        button.type = "button";
+        button.className = "article-row";
+        folderName.className = "folder-name";
+        folderName.textContent = id;
+        button.append(folderName);
+        button.addEventListener("click", () => openArticle(id));
+        li.append(button);
+        group.files.append(li);
+        rows.set(id, { button, li, year, searchKey: searchText(`${id}\n${date}`) });
+      }
+
+      const years = [...yearGroups.keys()].sort().reverse();
+      const fragment = document.createDocumentFragment();
+      years.forEach((year, index) => {
+        const { details } = yearGroups.get(year);
+        details.open = index === 0;
+        fragment.append(details);
+      });
+      ui.articleList.replaceChildren(fragment);
+      syncRows();
+    }
+
+    function filterTree() {
+      if (articles === null) return;
+      const terms = searchText(ui.search.value).trim().split(/\s+/).filter(Boolean);
+      const searching = terms.length > 0;
+      if (searching && openYearsBeforeSearch === null) {
+        openYearsBeforeSearch = new Set([...yearGroups].filter(([, { details }]) => details.open).map(([year]) => year));
+      }
+
+      const matchingYears = new Set();
+      let count = 0;
+      for (const { li, year, searchKey } of rows.values()) {
+        const match = terms.every(term => searchKey.includes(term));
+        li.hidden = !match;
+        if (match) {
+          count++;
+          matchingYears.add(year);
+        }
+      }
+      for (const [year, { details }] of yearGroups) {
+        details.hidden = !matchingYears.has(year);
+        if (searching && !details.hidden) details.open = true;
+        else if (!searching && openYearsBeforeSearch !== null) details.open = openYearsBeforeSearch.has(year);
+      }
+      if (!searching) openYearsBeforeSearch = null;
+      ui.articleList.hidden = !count;
+      ui.listStatus.textContent = !articles.size ? "没有文章" : !count ? "没有匹配的文章" : searching ? `${count} / ${articles.size} 篇` : `${articles.size} 篇`;
+    }
+
+    async function loadList() {
+      if (loadingList || articles !== null) return;
+      loadingList = true;
+      ui.retryList.hidden = true;
+      ui.listStatus.removeAttribute("data-kind");
+      ui.listStatus.textContent = "正在读取文章列表…";
+      try {
+        const data = await json("/api/articles");
+        if (!Array.isArray(data.articles)) throw new Error("服务器返回的文章列表格式不正确。");
+        const loaded = new Map();
+        for (const article of data.articles) {
+          if (pathPart(article?.id) && typeof article.title === "string" && !loaded.has(article.id)) {
+            loaded.set(article.id, { ...article, html: htmlNames(article.html) });
+          }
+        }
+        articles = loaded;
+        buildTree();
+        filterTree();
+        ui.search.disabled = false;
+        if (articles.size) openArticle(articles.keys().next().value);
+      } catch (error) {
+        articles = null;
+        ui.listStatus.dataset.kind = "error";
+        ui.listStatus.textContent = `无法读取文章列表：${error.message}`;
+        ui.retryList.hidden = false;
+      } finally {
+        loadingList = false;
+      }
+    }
+
+    function canEdit() {
+      return current !== null && current.markdown !== null && Boolean(current.revision);
+    }
+
+    function isDirty() {
+      return current !== null && ui.markdown.value !== savedText;
+    }
+
+    function notice(text, kind = "info") {
+      ui.notice.textContent = text;
+      ui.notice.dataset.kind = kind;
+    }
+
+    function beforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+
+    function syncControls() {
+      const dirty = isDirty();
+      const editable = canEdit();
+      const busy = Boolean(opening || writing);
+      const guard = dirty || Boolean(writing);
+      if (guard !== watchUnload) {
+        if (guard) window.addEventListener("beforeunload", beforeUnload);
+        else window.removeEventListener("beforeunload", beforeUnload);
+        watchUnload = guard;
+      }
+
+      ui.markdown.readOnly = !editable || Boolean(opening);
+      ui.save.disabled = !editable || !dirty || busy || conflict || Boolean(draftRequest);
+      ui.draftPreview.disabled = !editable || busy || Boolean(draftRequest);
+      ui.outline.hidden = !current?.has_outline;
+      ui.outline.disabled = busy;
+      ui.reload.hidden = !conflict;
+      ui.reload.disabled = busy;
+
+      ui.editState.dataset.kind = conflict ? "error" : dirty ? "warn" : "info";
+      const label = conflict ? (dirty ? "版本冲突 · 修改未保存" : "版本冲突") : dirty ? "有未保存修改" :
+        !current ? "未选中文章" : current.markdown === null ? "无正文" : editable ? "已保存" : "旧文 · 只读";
+      if (ui.editState.textContent !== label) ui.editState.textContent = label;
+
+      const isDraft = draftMarkdown !== null;
+      const draftStale = isDraft && ui.markdown.value !== draftMarkdown;
+      const archiveMessage = !current?.html.length ? "" : current.stale ? "HTML 已过期，请重新预览排版" : dirty ? "预览不含未保存的修改，请重新预览排版" : "";
+      const shownMessage = isDraft ? (draftStale ? "草稿预览（未导出） · 预览已过期，请重新预览排版" : "草稿预览（未导出）") : archiveMessage;
+      const hasPreview = ui.previewFrame.hasAttribute("srcdoc");
+      const archiveStatus = archive && !hasPreview ? archive.error || "正在读取 HTML…" : "";
+      const previewMessage = [shownMessage, draftRequest ? "正在生成草稿预览…" : draftError || archiveStatus].filter(Boolean).join(" · ");
+      const previewWarning = isDraft ? draftStale : Boolean(archiveMessage);
+      ui.previewStatus.dataset.kind = draftError || archive?.error ? "error" : previewWarning ? "warn" : "info";
+      ui.previewStatus.hidden = !previewMessage;
+      if (ui.previewStatus.textContent !== previewMessage) ui.previewStatus.textContent = previewMessage;
+
+      const unavailable = !hasPreview || busy || previewWarning || Boolean(draftRequest || draftError);
+      if (unavailable) {
+        copyRequest = null;
+        ui.copyHint.hidden = true;
+      }
+      ui.copyPreview.disabled = unavailable || Boolean(copyRequest);
+      ui.copyPreview.textContent = copyRequest ? "复制中…" : "复制正文";
+    }
+
+    function renderPreviewSource() {
+      const name = ui.htmlPicker.value;
+      const id = current && pathPart(current.id);
+      const file = current?.html.includes(name) && pathPart(name);
+      const route = id && file ? `/preview/${id}/${file}?v=${previewVersion}` : "";
+      const isDraft = draftMarkdown !== null;
+      const draftMode = isDraft || Boolean(draftRequest);
+      ui.returnPreview.hidden = !draftMode;
+      ui.returnPreview.textContent = route ? "返回已导出 HTML" : "退出草稿预览";
+      ui.previewTools.hidden = !route || draftMode;
+      ui.previewFrame.hidden = !route && !isDraft;
+      ui.previewPlaceholder.hidden = !ui.previewFrame.hidden;
+      ui.previewFrame.title = isDraft ? "未导出的草稿排版" : "已导出的公众号正文";
+      if (archive && (isDraft || archive.route !== route)) {
+        archive.controller.abort();
+        archive = null;
+      }
+      if (isDraft) {
+        ui.openPreview.removeAttribute("href");
+        return;
+      }
+
+      if (route) {
+        ui.openPreview.setAttribute("href", route);
+        if (!archive) loadArchive(route);
+      } else {
+        ui.openPreview.removeAttribute("href");
+        ui.previewFrame.removeAttribute("srcdoc");
+        ui.previewPlaceholder.textContent = current ? "暂无导出的 HTML" : "暂无预览";
+      }
+    }
+
+    // Use one sanitized snapshot for display and copy. The frame remains sandboxed.
+    async function loadArchive(route) {
+      const request = { route, controller: new AbortController(), error: "" };
+      archive = request;
+      ui.previewFrame.removeAttribute("srcdoc");
+      try {
+        const response = await fetch(route, {
+          mode: "same-origin", redirect: "error", cache: "no-store", signal: request.controller.signal
+        });
+        if (!response.ok) throw new Error();
+        const html = await response.text();
+        if (archive !== request) return;
+        if (!html.trim()) throw new Error();
+        ui.previewFrame.setAttribute("srcdoc", previewSrcdoc(html));
+      } catch {
+        if (archive !== request) return;
+        request.error = "无法读取 HTML，请重新打开文章。";
+      }
+      syncControls();
+    }
+
+    function previewSrcdoc(html) {
+      // Keep the fixed policy before any server-provided markup, for full pages and fragments alike.
+      const content = html.trim()
+        .replace(/^<!doctype\s+html\s*>\s*/i, "")
+        .replace(/^<html(?=[\s>])[^<>]*>\s*/i, "")
+        .replace(/<\/html\s*>$/i, "");
+      const head = /^<head(?=[\s>])[^<>]*>/i.exec(content);
+      if (head) return `${PREVIEW_HEAD}${content.slice(head[0].length)}</html>`;
+      const body = /^<body(?=[\s>])/i.test(content) ? content : `<body>${content}</body>`;
+      return `${PREVIEW_HEAD}</head>${body}</html>`;
+    }
+
+    function clipboardContent(source) {
+      // Parse off-page: never insert article markup or its styles into the workbench.
+      const { body } = new DOMParser().parseFromString(source, "text/html");
+      body.querySelectorAll("style, script, title, meta, link").forEach(node => node.remove());
+      const html = body.innerHTML.trim();
+      // The plain-text flavor needs line breaks even in a detached document.
+      body.querySelectorAll("br").forEach(node => node.replaceWith("\n"));
+      body.querySelectorAll("td, th").forEach(cell => { if (cell.nextElementSibling) cell.append("\t"); });
+      body.querySelectorAll("p, section, div, h1, h2, h3, h4, h5, h6, li, pre, tr, figcaption").forEach(node => node.append("\n"));
+      const text = body.textContent.trim().replace(/\n{3,}/g, "\n\n");
+      return text || body.querySelector("img[src]") ? { html, text } : null;
+    }
+
+    function copyWithEvent({ html, text }) {
+      // LAN HTTP has no async Clipboard API. Keep this inside the user's click.
+      const target = document.createElement("textarea");
+      target.className = "visually-hidden";
+      target.readOnly = true;
+      target.value = text || " ";
+      let written = false;
+      function onCopy(event) {
+        event.preventDefault();
+        if (!event.clipboardData) return;
+        event.clipboardData.setData("text/plain", text);
+        event.clipboardData.setData("text/html", html);
+        written = true;
+      }
+      document.body.append(target);
+      try {
+        // Some browsers only dispatch a copy event for a nonempty selection.
+        target.focus({ preventScroll: true });
+        target.select();
+        document.addEventListener("copy", onCopy, { once: true });
+        return document.execCommand("copy") && written;
+      } finally {
+        document.removeEventListener("copy", onCopy);
+        target.remove();
+      }
+    }
+
+    async function copyPreview() {
+      if (ui.copyPreview.disabled) return;
+      const request = { focused: document.activeElement === ui.copyPreview };
+      copyRequest = request;
+      ui.copyHint.hidden = true;
+      syncControls();
+      let message = "预览中没有可复制的正文。";
+      let copied = false;
+      try {
+        const content = clipboardContent(ui.previewFrame.getAttribute("srcdoc"));
+        if (content) {
+          if (window.isSecureContext && navigator.clipboard?.write && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({
+              "text/html": new Blob([content.html], { type: "text/html" }),
+              "text/plain": new Blob([content.text], { type: "text/plain" })
+            })]);
+          } else if (!copyWithEvent(content)) {
+            throw new Error();
+          }
+          copied = true;
+          message = "已复制正文，可直接粘贴到公众号。";
+        }
+      } catch {
+        message = "复制失败。请在预览区内按 Ctrl+A 全选，再按 Ctrl+C 复制。";
+      }
+      if (copyRequest !== request) return;
+      copyRequest = null;
+      ui.copyHint.dataset.kind = copied ? "info" : "error";
+      ui.copyHint.textContent = message;
+      ui.copyHint.hidden = false;
+      syncControls();
+      if (request.focused && document.activeElement === document.body) ui.copyPreview.focus({ preventScroll: true });
+    }
+
+    function cancelDraftRequest() {
+      const request = draftRequest;
+      draftRequest = null;
+      request?.controller.abort();
+    }
+
+    function clearDraftPreview() {
+      cancelDraftRequest();
+      draftMarkdown = null;
+      draftError = "";
+    }
+
+    function showArchivedPreview() {
+      clearDraftPreview();
+      renderPreviewSource();
+      syncControls();
+    }
+
+    async function requestDraftPreview() {
+      if (!canEdit() || opening || writing || draftRequest) return;
+      const request = { id: current.id, markdown: ui.markdown.value, controller: new AbortController() };
+      draftRequest = request;
+      draftError = "";
+      renderPreviewSource();
+      syncControls();
+      try {
+        const data = await json(`${articleRoute(request.id)}/draft-preview`, {
+          body: { markdown: request.markdown }, signal: request.controller.signal
+        });
+        if (draftRequest !== request || current?.id !== request.id) return;
+        if (typeof data.html !== "string" || !data.html.trim()) throw new Error("服务器没有返回有效的预览 HTML。");
+        ui.previewFrame.setAttribute("srcdoc", previewSrcdoc(data.html));
+        draftMarkdown = request.markdown;
+      } catch (error) {
+        if (draftRequest === request) draftError = `草稿预览失败：${error.message}`;
+      } finally {
+        if (draftRequest === request) {
+          draftRequest = null;
+          renderPreviewSource();
+          syncControls();
+        }
+      }
+    }
+
+    function useDetail(detail, preferredHtml = "") {
+      current = detail;
+      const article = articles.get(detail.id);
+      article.html = detail.html;
+      article.has_outline = detail.has_outline;
+
+      ui.editorTitle.textContent = detail.title || detail.id;
+      ui.editorTitle.title = ui.editorTitle.textContent;
+      ui.editorMeta.textContent = articleDate(detail.id) || detail.id;
+      ui.editorMeta.hidden = false;
+      ui.markdown.placeholder = detail.markdown === null ? "暂无 Markdown 正文" : "";
+      ui.htmlPicker.replaceChildren(...detail.html.map(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        return option;
+      }));
+      if (detail.html.includes(preferredHtml)) ui.htmlPicker.value = preferredHtml;
+      else if (detail.html.includes("wechat.html")) ui.htmlPicker.value = "wechat.html";
+      renderPreviewSource();
+    }
+
+    function keepCurrent() {
+      if (!opening) return;
+      opening.abort.abort();
+      opening = null;
+      notice("已保留当前文章和编辑内容。");
+      syncControls();
+      syncRows();
+    }
+
+    async function openArticle(id, reload = false) {
+      if (writing || !articles?.has(id) || opening?.id === id) return;
+      if (current?.id === id && !reload) {
+        keepCurrent();
+        return;
+      }
+      if (isDirty() && !window.confirm(reload ? "读取服务器版本会放弃当前未保存的修改。要继续吗？" : "切换文章会放弃当前未保存的修改。要继续吗？")) {
+        keepCurrent();
+        return;
+      }
+
+      opening?.abort.abort();
+      cancelDraftRequest();
+      const pending = { id, abort: new AbortController(), text: ui.markdown.value };
+      opening = pending;
+      renderPreviewSource();
+      notice("正在读取文章…");
+      syncControls();
+      syncRows();
+      try {
+        const detail = await detailAt(articleRoute(id), id, { signal: pending.abort.signal });
+        if (opening !== pending) return;
+        if (ui.markdown.value !== pending.text) {
+          notice("读取期间编辑内容已变化，为避免丢失修改，已保留当前文章。", "warn");
+          return;
+        }
+        const oldHtml = reload ? ui.htmlPicker.value : "";
+        ui.markdown.value = detail.markdown ?? "";
+        savedText = ui.markdown.value;
+        conflict = false;
+        previewVersion++;
+        clearDraftPreview();
+        useDetail(detail, oldHtml);
+        notice("");
+      } catch (error) {
+        if (opening === pending) notice(`无法读取文章：${error.message}${current ? " 当前内容未替换。" : ""}`, "error");
+      } finally {
+        if (opening === pending) {
+          opening = null;
+          syncControls();
+          syncRows();
+        }
+      }
+    }
+
+    async function saveArticle() {
+      if (!canEdit() || opening || writing || conflict || draftRequest || !isDirty()) return;
+
+      const { id, revision } = current;
+      const snapshot = ui.markdown.value;
+      const body = { markdown: snapshot, revision };
+      writing = true;
+      notice("正在保存…");
+      syncControls();
+      syncRows();
+      try {
+        const detail = await detailAt(`${articleRoute(id)}/save`, id, { body });
+        // A save response must never overwrite the editor: newer input might be in progress.
+        if (!detail.revision || detail.markdown?.replace(/\r\n?/g, "\n") !== snapshot) {
+          conflict = true;
+          notice("服务器返回的正文版本与本次提交不一致。当前输入仍保留，复制后可读取服务器版本。", "error");
+          return;
+        }
+        savedText = snapshot;
+        useDetail(detail, ui.htmlPicker.value);
+        notice("");
+      } catch (error) {
+        conflict = error.status === 409;
+        notice(conflict ? `保存遇到版本冲突：${error.message} 当前输入仍保留，复制后可读取服务器版本。` :
+          `保存失败：${error.message} 编辑区内容未改动。`, "error");
+      } finally {
+        writing = false;
+        syncControls();
+        syncRows();
+      }
+    }
+
+    async function readOutline() {
+      if (!current?.has_outline || opening || writing || ui.outlineDialog.open) return;
+      outlineRequest?.abort();
+      const request = new AbortController();
+      outlineRequest = request;
+      ui.outlineText.textContent = "正在读取大纲…";
+      ui.outlineDialog.showModal();
+      try {
+        const data = await json(`${articleRoute(current.id)}/outline`, { signal: request.signal });
+        if (typeof data.markdown !== "string") throw new Error("服务器返回的大纲格式不正确。");
+        if (outlineRequest === request && ui.outlineDialog.open) ui.outlineText.textContent = data.markdown || "大纲为空。";
+      } catch (error) {
+        if (outlineRequest === request && ui.outlineDialog.open) ui.outlineText.textContent = `无法读取大纲：${error.message}`;
+      } finally {
+        if (outlineRequest === request) outlineRequest = null;
+      }
+    }
+
+    ui.toggleDirectory.addEventListener("click", () => {
+      const collapsed = !ui.directoryPane.hidden;
+      const label = collapsed ? "展开文章栏" : "收起文章栏";
+      ui.directoryPane.hidden = collapsed;
+      ui.workbench.classList.toggle("directory-collapsed", collapsed);
+      ui.toggleDirectory.setAttribute("aria-expanded", String(!collapsed));
+      ui.toggleDirectory.setAttribute("aria-label", label);
+      ui.toggleDirectory.title = label;
+    });
+    ui.search.addEventListener("input", filterTree);
+    ui.retryList.addEventListener("click", loadList);
+    ui.markdown.addEventListener("input", syncControls);
+    ui.save.addEventListener("click", saveArticle);
+    ui.draftPreview.addEventListener("click", requestDraftPreview);
+    ui.copyPreview.addEventListener("click", copyPreview);
+    ui.reload.addEventListener("click", () => { if (current) openArticle(current.id, true); });
+    ui.htmlPicker.addEventListener("change", showArchivedPreview);
+    ui.returnPreview.addEventListener("click", showArchivedPreview);
+    ui.outline.addEventListener("click", readOutline);
+    ui.closeOutline.addEventListener("click", () => ui.outlineDialog.close());
+    ui.outlineDialog.addEventListener("close", () => { if (!ui.outlineDialog.open) outlineRequest?.abort(); });
+    loadList();
+  </script>
+</body>
+</html>
