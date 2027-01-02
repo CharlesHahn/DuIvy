@@ -1,4 +1,4 @@
-# GateWizard：膜蛋白分子动力学模拟的自动化准备与分析工具
+# JCIM | GateWizard：膜蛋白分子动力学模拟的自动化准备与分析工具
 
 **题目**：GateWizard：一个用于自动准备与分析膜蛋白分子动力学模拟的开源应用（*GateWizard: An Open-Source Application for Automated Preparation and Analysis of Membrane Protein Molecular Dynamics Simulations*）
 **期刊**：Journal of Chemical Information and Modeling，2026
@@ -33,6 +33,6 @@ GateWizard 采用 MIT 许可证，代码与文档公开于两个 GitHub 仓库�
 
 [3] gatewizard-gui. GitHub. https://github.com/franciscoadasme/gatewizard-gui
 
----
-
 ## Others
+
+祝好~

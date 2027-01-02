@@ -53,19 +53,25 @@ PreDyPocket 的预测对象是 MD 轨迹中的残基。模型为每个残基给�
 
 模型对每一帧及参考构象使用预训练于 PocketMiner 的 GVP-GNN 编码器，编码器在训练中保持冻结，输出 100 维的残基嵌入[5]。对每一帧，模型以该帧的嵌入、相对前一帧的变化、变化幅度和时间嵌入构造过渡特征（transition features），并投影到 128 维。随后，门控循环单元（GRU）对每个残基按时间顺序排列的表示进行建模，轨迹注意力（trajectory attention）再把它们汇总为 128 维的动态摘要。动态摘要被投影回 100 维，经过可学习的门控与参考构象的嵌入相加，最终由残基分类器输出每个残基的分数[5]。
 
-![PreDyPocket 的整体结构与流程示意（引自官方代码仓库）](figures/predypocket-architecture.png)
+![predypocket-architecture](figures/predypocket-architecture.png)
+
+PreDyPocket 的整体结构与流程示意（引自官方代码仓库）
 
 ## 4. 平台使用与数据资源
 
 在了解三层数据与动态层的生成方式后，可以从使用的角度回到 CpuPDB 平台。CpuPDB 的公开网站为 www.cpupdb.com，摘要说明该资源可免费获取[1]。
 
-![CpuPDB 网站首页](figures/cpupdb-homepage.png)
+![cpupdb-homepage](figures/cpupdb-homepage.png)
+
+CpuPDB 网站首页
 
 ### 4.1 检索、口袋查看与相互作用分析
 
 据官网首页，用户可按 PDB ID、配体 ID、SMILES、蛋白序列及动力学记录进行检索，网站还提供 Protein Similarity 与 Pocket Similarity 页面[2]。官网的帮助文档把详情页中的口袋记录分为三类：来自实验结构的 Site Records、来自 LVPocket 的 LV Pocket Records，以及来自 MD 轨迹的 MD Dynamic Pocket Records[6]。在详情页中，用户可以加载或移除不同的口袋，旋转、缩放 3D 结构，并查看与所选口袋对应的残基高亮；同时加载不同的口袋记录时，可以在同一视图中进行比较[6]。接触分析部分汇总了配体相互作用的总数、主要相互作用类型及其比例，以及检测到的相互作用类别数量等信息[6]。
 
-![CpuPDB 检索页：以 PDB ID 1J9W 为例](figures/cpupdb-search-1j9w.png)
+![cpupdb-search-1j9w](figures/cpupdb-search-1j9w.png)
+
+CpuPDB 检索页：以 PDB ID 1J9W 为例
 
 ### 4.2 数据下载
 
@@ -82,8 +88,6 @@ PreDyPocket 的预测对象是 MD 轨迹中的残基。模型为每个残基给�
 
 CpuPDB 将实验结构、MD 轨迹和计算预测得到的口袋证据纳入共同的结构框架，PreDyPocket 则从时间有序的 MD 构象中给出残基级预测并形成动态口袋。摘要将这一资源面向的用途概括为候选 cryptic site 的优先级评估、基于结构的药物设计和更广泛的结构生物学研究[1]。
 
----
-
 ## 参考资料
 
 [1] Tang K, Zhang X, Duan Z, Liu D, Li H, Zhu W, Zeng L, Hu C, Liao J. CpuPDB: A Conformational Pocket-Universe Database Integrating Experimental, Dynamic, and Predicted Binding-Site Evidence. Journal of Chemical Information and Modeling, 2026. https://doi.org/10.1021/acs.jcim.6c03127
@@ -99,8 +103,6 @@ CpuPDB 将实验结构、MD 轨迹和计算预测得到的口袋证据纳入共�
 [6] CpuPDB Help Documentation. https://www.cpupdb.com/help.html
 
 [7] cpupdb. Zenodo. https://zenodo.org/records/15713880
-
----
 
 ## Others
 

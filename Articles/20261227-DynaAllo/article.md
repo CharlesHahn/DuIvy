@@ -1,4 +1,4 @@
-# DynaAllo：基于蛋白语言模型与动力学增强图学习的别构位点预测
+# JCIM | DynaAllo：基于蛋白语言模型与动力学增强图学习的别构位点预测
 
 **题目**：《DynaAllo：基于蛋白语言模型与动力学增强图学习的别构位点预测》（*DynaAllo: Allosteric Site Prediction Using Protein Language Model and Dynamics-Enhanced Graph Learning*）
 **期刊**：*Journal of Chemical Information and Modeling*（*J. Chem. Inf. Model.*，JCIM），2026 年
@@ -8,9 +8,17 @@
 **DOI**：10.1021/acs.jcim.6c02299　**PMID**：43242101
 **代码仓库**：https://github.com/best-che/DynaAllo（GPL-3.0）
 
-别构位点是介导蛋白质长程功能调控的关键区域，也是别构药物发现的重要靶点；准确识别这些位点有助于理解蛋白质的构象变化与信号传递机制，并为发现潜在的别构调节剂提供依据[1]。论文指出，现有许多计算方法依赖静态结构或预先定义的几何口袋，对蛋白质动力学的利用可能不足，对瞬态（transient）、隐蔽（cryptic）或非典型（atypical）别构位点的检测也可能受到限制[1]。针对这一问题，作者提出 DynaAllo，一个面向残基级别别构位点预测的动力学增强图学习框架[1]。
+## 摘要
 
-![图形摘要｜DynaAllo 的流程示意：从蛋白质序列、三维位置与结构中提取序列特征、动力学特征与边特征，构建以候选残基为中心的局部图，经 GAT 模型分类后输出预测的别构残基（AFRs），并通过 PyMOL 脚本（AFRs.pml）进行结构可视化。](figures/graphical_abstract.png)
+别构位点是蛋白质中介导长程功能调控的关键区域，也是别构药物发现的重要靶点。准确识别这些位点对理解蛋白质的构象变化与信号传递机制、指导发现潜在的别构调节剂都很重要。然而，许多现有的计算方法依赖静态结构或预定义的几何口袋。这种依赖可能造成对蛋白质动力学信息的利用不足，也可能限制对瞬态、隐蔽或非典型别构位点的检测。作者提出动力学增强图学习框架 DynaAllo，用于在残基层面预测别构位点。对于每个候选残基，DynaAllo 构建一个以该残基为中心的局部图，融合经低秩适配（LoRA）微调的预训练语言模型给出的序列表示、局部结构上下文，以及由简正模分析（NMA）得到的多层级动力学耦合特征。随后，图注意力网络 v2（GATv2）架构将每个候选残基分类为别构或非别构残基。
+
+消融实验表明，结合序列、结构与动力学信息可提高预测性能。作者报告，在 D24 独立测试集上，DynaAllo 在多数核心指标上优于代表性基线方法，灵敏度（SEN）为 0.682，$F_1$ 分数为 0.528，马修斯相关系数（MCC）为 0.513。距离-中心（DCC）分析还显示，该方法具有较强的空间定位性能。作者认为，这些结果提示 DynaAllo 降低了对预定义几何口袋的依赖，并能识别缺乏明显静态空腔的隐蔽或瞬态别构区域。作者据此认为，DynaAllo 提供了一种可扩展的多模态工具，可用于分析别构机制和筛选别构药物靶点。
+
+![graphical_abstract](figures/graphical_abstract.png)
+
+**图摘要｜** DynaAllo 的流程示意：从蛋白质序列、三维位置与结构中提取序列特征、动力学特征与边特征，构建以候选残基为中心的局部图，经 GAT 模型分类后输出预测的别构残基（AFRs），并通过 PyMOL 脚本（AFRs.pml）进行结构可视化。
+
+别构位点是介导蛋白质长程功能调控的关键区域，也是别构药物发现的重要靶点；准确识别这些位点有助于理解蛋白质的构象变化与信号传递机制，并为发现潜在的别构调节剂提供依据[1]。论文指出，现有许多计算方法依赖静态结构或预先定义的几何口袋，对蛋白质动力学的利用可能不足，对瞬态（transient）、隐蔽（cryptic）或非典型（atypical）别构位点的检测也可能受到限制[1]。针对这一问题，作者提出 DynaAllo，一个面向残基级别别构位点预测的动力学增强图学习框架[1]。
 
 ## 方法：以残基为中心的局部图与多模态特征
 
@@ -22,7 +30,7 @@ GATv2 部分由两层图注意力卷积构成，池化后的图表示送入分�
 
 ## 结果：D24 独立测试与消融分析
 
-作者通过消融实验评估了三类信息的贡献，报告序列、结构与动力学信息结合后预测性能得到提升[1]。在 D24 独立测试集上，DynaAllo 在多数核心指标上优于代表性基线方法，灵敏度（sensitivity, SEN）为 0.682，F1 分数为 0.528，马修斯相关系数（Matthews correlation coefficient, MCC）为 0.513[1]。距离-中心（distance-to-center, DCC）分析显示，预测位点在空间定位方面表现较强[1]。作者认为，这些结果提示 DynaAllo 降低了对预定义几何口袋的依赖，能够识别缺乏明显静态空腔的隐蔽或瞬态别构区域，可作为可扩展的多模态工具用于别构机制分析与别构药物靶点筛选[1]。
+作者通过消融实验评估了三类信息的贡献，报告序列、结构与动力学信息结合后预测性能得到提升[1]。在 D24 独立测试集上，DynaAllo 在多数核心指标上优于代表性基线方法，灵敏度（sensitivity, SEN）为 0.682，$F_1$ 分数为 0.528，马修斯相关系数（Matthews correlation coefficient, MCC）为 0.513[1]。距离-中心（distance-to-center, DCC）分析显示，预测位点在空间定位方面表现较强[1]。作者认为，这些结果提示 DynaAllo 降低了对预定义几何口袋的依赖，能够识别缺乏明显静态空腔的隐蔽或瞬态别构区域，可作为可扩展的多模态工具用于别构机制分析与别构药物靶点筛选[1]。
 
 ## 使用：官方代码的安装与运行
 
@@ -36,14 +44,12 @@ README 给出的基本运行命令为 `python DynaAlloMain.py --PDBID 1WQW --CHA
 
 按代码实现，预测完成后，输出目录 `results/<PDBID>_<CHAIN>/` 下生成别构残基列表 `<PDBID>_allosteric_residues.txt` 与 PyMOL 可视化脚本 `<PDBID>_allosteric_sites.pml`，并复制所用的结构文件。残基列表包含残基编号、氨基酸、预测概率与所属位点编号，PML 脚本用于在 PyMOL 中显示预测的别构位点。仓库示例保留了 1WQW_A、3UVV_B 与 4QPL_A 三个体系的结果，例如 results/1WQW_A/1WQW_allosteric_residues.txt 与 results/1WQW_A/1WQW_allosteric_sites.pml[2]。
 
----
-
 ## 参考资料
 
 [1] Liu Y, Chen S, Guo D, Liu Y, Lv M. DynaAllo: Allosteric Site Prediction Using Protein Language Model and Dynamics-Enhanced Graph Learning. Journal of Chemical Information and Modeling, 2026. https://doi.org/10.1021/acs.jcim.6c02299
 
 [2] DynaAllo. GitHub. https://github.com/best-che/DynaAllo
 
----
-
 ## Others
+
+祝好~

@@ -1,4 +1,4 @@
-# MolCompose：面向蛋白质界面分析的 ChimeraX 插件
+# JCIM | MolCompose：面向蛋白质界面分析的 ChimeraX 插件
 
 **题目**：MolCompose：面向蛋白质界面可组合分析的 Agent-Ready UCSF ChimeraX 插件（*MolCompose: An Agent-Ready UCSF ChimeraX Plug-In for Composable Analysis of Protein Interfaces*）
 **期刊**：Journal of Chemical Information and Modeling，2026
@@ -11,9 +11,9 @@
 
 ## 1. 分析内容与残基框架
 
-MolCompose 的分析对象包括已解析结构与预测复合物：官方文档说明预测置信度可在 AlphaFold 3 模型上显示，导入的数值则对应各自的结构[3]。界面分析包括界面残基、埋藏表面积（buried surface area）与化学相互作用；默认接触判据为跨链非氢原子对距离在 4.5 Å 以内，可通过命令调整判据与参数[3]。能量与置信度方面提供 PRODIGY 亲和力估计、预测置信度与基于参考结构的 DockQ；动力学与外部证据方面可导入 Pythia-PPI 的 ΔΔG、MM/PBSA 或 MM/GBSA 贡献以及 RMSF[3]。
+MolCompose 的分析对象包括已解析结构与预测复合物：官方文档说明预测置信度可在 AlphaFold 3 模型上显示，导入的数值则对应各自的结构[3]。界面分析包括界面残基、埋藏表面积（buried surface area）与化学相互作用；默认接触判据为跨链非氢原子对距离在 4.5 Å 以内，可通过命令调整判据与参数[3]。能量与置信度方面提供 PRODIGY 亲和力估计、预测置信度与基于参考结构的 DockQ；动力学与外部证据方面可导入 Pythia-PPI 的 $\Delta\Delta G$、MM/PBSA 或 MM/GBSA 贡献以及 RMSF[3]。
 
-上述界面几何、化学、能量、动力学与预测置信度信息在同一个残基框架下组织，便于在残基层面查看与比较[1]。可视化与导出包括残基标签、基于指标的着色与图像导出；官方示例按界面成员关系、埋藏面积、预测置信度、ΔΔG、MM/PBSA 与 RMSF 对 barnase–barstar 界面进行残基级着色[3]。无法计算或无法映射的指标保持为不可用状态[3]。
+上述界面几何、化学、能量、动力学与预测置信度信息在同一个残基框架下组织，便于在残基层面查看与比较[1]。可视化与导出包括残基标签、基于指标的着色与图像导出；官方示例按界面成员关系、埋藏面积、预测置信度、$\Delta\Delta G$、MM/PBSA 与 RMSF 对 barnase–barstar 界面进行残基级着色[3]。无法计算或无法映射的指标保持为不可用状态[3]。
 
 ## 2. 三种使用入口
 
@@ -35,6 +35,6 @@ Agent 入口通过 `molcompose-mcp` 提供 MCP 服务，由大语言模型 agent
 
 [3] MolCompose. GitHub. https://github.com/ChiaChunL/MolCompose
 
----
-
 ## Others
+
+祝好~
